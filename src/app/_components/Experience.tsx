@@ -1,6 +1,9 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { FaCaretLeft, FaCaretRight } from "react-icons/fa6";
+import { cn } from "@/lib/utils";
 
 type YearMonth = { year: number; month: number };
 
@@ -334,11 +337,31 @@ function layoutTimeline(timelineEnd: number) {
 
 export default function Experience() {
   const [active, setActive] = useState<Experience | null>(null);
+  const [scrollEdge, setScrollEdge] = useState<"start" | "end" | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const container = scrollRef.current;
-    if (container) container.scrollLeft = container.scrollWidth;
+    if (!container) return;
+
+    // 1px tolerance: scrollLeft can be fractional on high-DPI screens.
+    const updateScrollEdge = () => {
+      const maxScroll = container.scrollWidth - container.clientWidth;
+      if (maxScroll <= 0) setScrollEdge(null);
+      else if (container.scrollLeft <= 1) setScrollEdge("start");
+      else if (container.scrollLeft >= maxScroll - 1) setScrollEdge("end");
+      else setScrollEdge(null);
+    };
+
+    container.scrollLeft = container.scrollWidth;
+    updateScrollEdge();
+    container.addEventListener("scroll", updateScrollEdge);
+    window.addEventListener("resize", updateScrollEdge);
+
+    return () => {
+      container.removeEventListener("scroll", updateScrollEdge);
+      window.removeEventListener("resize", updateScrollEdge);
+    };
   }, []);
 
   const now = new Date();
@@ -352,118 +375,135 @@ export default function Experience() {
       className="w-full flex flex-col items-center my-24 px-4"
     >
       <h2 className="mb-10 text-2xl font-semibold md:text-3xl">Experience</h2>
-      <div ref={scrollRef} className="w-full max-w-6xl overflow-x-auto">
-        <svg
-          width={width}
-          height={height}
-          viewBox={`0 0 ${width} ${height}`}
-          className="mx-auto"
-          role="img"
-          aria-label="Timeline of work experience"
-        >
-          {years.map(({ year, x }) => (
-            <g key={year} className="text-gray-500">
-              <line
-                x1={x}
-                x2={x}
-                y1={PADDING_Y}
-                y2={height - AXIS_LABEL_HEIGHT}
-                stroke="currentColor"
-                strokeOpacity={0.5}
-                strokeDasharray="2 4"
-              />
-              <text
-                x={x}
-                y={height - 8}
-                textAnchor="middle"
-                fontSize={12}
-                fill="currentColor"
-              >
-                {year}
-              </text>
-            </g>
-          ))}
-
-          <line
-            x1={PADDING_X}
-            x2={width - PADDING_X}
-            y1={axisY}
-            y2={axisY}
-            className="stroke-gray-700"
-          />
-
-          {arcs.map((arc) => {
-            const { exp, side, x1, x2, rx, ry } = arc;
-            const path = `M ${x1} ${axisY} A ${rx} ${ry} 0 0 ${side === 1 ? 1 : 0} ${x2} ${axisY}`;
-            const labelTop =
-              side === 1
-                ? axisY - ry - LABEL_GAP - arc.labelHeight
-                : axisY + ry + LABEL_GAP;
-            const lineY = (line: number) =>
-              labelTop + (line + 1) * LINE_HEIGHT - 4;
-
-            return (
-              <g
-                key={`${exp.company}-${exp.role}-${arc.start}`}
-                onMouseEnter={() => setActive(exp)}
-                onMouseLeave={() => setActive(null)}
-                className="cursor-default transition-opacity"
-                opacity={active !== null && active !== exp ? 0.2 : 1}
-              >
-                <title>{`${exp.role} — ${exp.company}, ${exp.location}`}</title>
-                <path
-                  d={path}
-                  fill="none"
-                  stroke="transparent"
-                  strokeWidth={12}
+      <div className="relative w-full max-w-6xl">
+        <div ref={scrollRef} className="overflow-x-auto">
+          <svg
+            width={width}
+            height={height}
+            viewBox={`0 0 ${width} ${height}`}
+            className="mx-auto"
+            role="img"
+            aria-label="Timeline of work experience"
+          >
+            {years.map(({ year, x }) => (
+              <g key={year} className="text-gray-500">
+                <line
+                  x1={x}
+                  x2={x}
+                  y1={PADDING_Y}
+                  y2={height - AXIS_LABEL_HEIGHT}
+                  stroke="currentColor"
+                  strokeOpacity={0.5}
+                  strokeDasharray="2 4"
                 />
-                <path
-                  d={path}
-                  fill="none"
-                  stroke={arc.color}
-                  strokeWidth={active === exp ? 3 : 2}
-                  strokeLinecap="round"
-                />
-                <circle cx={x1} cy={axisY} r={2.5} fill={arc.color} />
-                {exp.end && (
-                  <circle cx={x2} cy={axisY} r={2.5} fill={arc.color} />
-                )}
-
-                <text x={(x1 + x2) / 2} textAnchor="middle">
-                  {arc.roleLines.map((line, i) => (
-                    <tspan
-                      key={line}
-                      x={(x1 + x2) / 2}
-                      y={lineY(i)}
-                      fontSize={ROLE_FONT_SIZE}
-                      fontWeight={600}
-                      fill="rgb(240, 240, 240)"
-                    >
-                      {line}
-                    </tspan>
-                  ))}
-                  <tspan
-                    x={(x1 + x2) / 2}
-                    y={lineY(arc.roleLines.length)}
-                    fontSize={DETAIL_FONT_SIZE}
-                    fontStyle="italic"
-                    fill={arc.color}
-                  >
-                    {exp.company}
-                  </tspan>
-                  <tspan
-                    x={(x1 + x2) / 2}
-                    y={lineY(arc.roleLines.length + 1)}
-                    fontSize={DETAIL_FONT_SIZE}
-                    className="fill-gray-400"
-                  >
-                    {arc.dates}
-                  </tspan>
+                <text
+                  x={x}
+                  y={height - 8}
+                  textAnchor="middle"
+                  fontSize={12}
+                  fill="currentColor"
+                >
+                  {year}
                 </text>
               </g>
-            );
-          })}
-        </svg>
+            ))}
+
+            <line
+              x1={PADDING_X}
+              x2={width - PADDING_X}
+              y1={axisY}
+              y2={axisY}
+              className="stroke-gray-700"
+            />
+
+            {arcs.map((arc) => {
+              const { exp, side, x1, x2, rx, ry } = arc;
+              const path = `M ${x1} ${axisY} A ${rx} ${ry} 0 0 ${side === 1 ? 1 : 0} ${x2} ${axisY}`;
+              const labelTop =
+                side === 1
+                  ? axisY - ry - LABEL_GAP - arc.labelHeight
+                  : axisY + ry + LABEL_GAP;
+              const lineY = (line: number) =>
+                labelTop + (line + 1) * LINE_HEIGHT - 4;
+
+              return (
+                <g
+                  key={`${exp.company}-${exp.role}-${arc.start}`}
+                  onMouseEnter={() => setActive(exp)}
+                  onMouseLeave={() => setActive(null)}
+                  className="cursor-default transition-opacity"
+                  opacity={active !== null && active !== exp ? 0.2 : 1}
+                >
+                  <title>{`${exp.role} — ${exp.company}, ${exp.location}`}</title>
+                  <path
+                    d={path}
+                    fill="none"
+                    stroke="transparent"
+                    strokeWidth={12}
+                  />
+                  <path
+                    d={path}
+                    fill="none"
+                    stroke={arc.color}
+                    strokeWidth={active === exp ? 3 : 2}
+                    strokeLinecap="round"
+                  />
+                  <circle cx={x1} cy={axisY} r={2.5} fill={arc.color} />
+                  {exp.end && (
+                    <circle cx={x2} cy={axisY} r={2.5} fill={arc.color} />
+                  )}
+
+                  <text x={(x1 + x2) / 2} textAnchor="middle">
+                    {arc.roleLines.map((line, i) => (
+                      <tspan
+                        key={line}
+                        x={(x1 + x2) / 2}
+                        y={lineY(i)}
+                        fontSize={ROLE_FONT_SIZE}
+                        fontWeight={600}
+                        fill="rgb(240, 240, 240)"
+                      >
+                        {line}
+                      </tspan>
+                    ))}
+                    <tspan
+                      x={(x1 + x2) / 2}
+                      y={lineY(arc.roleLines.length)}
+                      fontSize={DETAIL_FONT_SIZE}
+                      fontStyle="italic"
+                      fill={arc.color}
+                    >
+                      {exp.company}
+                    </tspan>
+                    <tspan
+                      x={(x1 + x2) / 2}
+                      y={lineY(arc.roleLines.length + 1)}
+                      fontSize={DETAIL_FONT_SIZE}
+                      className="fill-gray-400"
+                    >
+                      {arc.dates}
+                    </tspan>
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+        {scrollEdge !== null && (
+          <motion.div
+            key={scrollEdge}
+            className={cn(
+              "pointer-events-none absolute inset-y-0 flex items-center text-xl",
+              scrollEdge === "end" ? "left-0" : "right-0",
+            )}
+            animate={{
+              x: scrollEdge === "end" ? [0, 10, 0, -20, 0] : [0, -10, 0, 20, 0],
+            }}
+            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+          >
+            {scrollEdge === "end" ? <FaCaretLeft /> : <FaCaretRight />}
+          </motion.div>
+        )}
       </div>
     </div>
   );
