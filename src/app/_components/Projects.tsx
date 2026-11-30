@@ -696,6 +696,36 @@ const projects: Project[] = [
       <ul className="text-left">
         <li>
           <a
+            href="https://github.com/acsandmann/rift/pull/704"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            acsandmann/rift
+          </a>
+          <ul>
+            <li>
+              Ported a specific full-screen focus behavior from a similar tiling
+              WM manager called{" "}
+              <a
+                href="https://github.com/nikitabobko/AeroSpace"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                nikitabobko/AeroSpace
+              </a>
+              . Final commit is at{" "}
+              <a
+                href="https://github.com/acsandmann/rift/commit/cbbe930b66c07d2f0d52a2caa5ce030836e5b798"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                cbbe930b66c07d2f0d52a2caa5ce030836e5b798
+              </a>
+            </li>
+          </ul>
+        </li>
+        <li>
+          <a
             href="https://github.com/LargeModGames/spotatui/pull/304"
             target="_blank"
             rel="noopener noreferrer"
@@ -776,10 +806,12 @@ export default function Project({
 }: {
   initialOpenProjectName?: string;
 }) {
-  const [selected, setSelected] = useState<Project | null>(() =>
-    projects.find(
-      (project) => project.name.toLowerCase() === initialOpenProjectName?.toLowerCase(),
-    ) ?? null,
+  const [selected, setSelected] = useState<Project | null>(
+    () =>
+      projects.find(
+        (project) =>
+          project.name.toLowerCase() === initialOpenProjectName?.toLowerCase(),
+      ) ?? null,
   );
   const cardVideoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const modalStartTime = useRef(0);
