@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type YearMonth = { year: number; month: number };
 
@@ -334,6 +334,12 @@ function layoutTimeline(timelineEnd: number) {
 
 export default function Experience() {
   const [active, setActive] = useState<Experience | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (container) container.scrollLeft = container.scrollWidth;
+  }, []);
 
   const now = new Date();
   const { arcs, axisY, width, height, years } = layoutTimeline(
@@ -346,7 +352,7 @@ export default function Experience() {
       className="w-full flex flex-col items-center my-24 px-4"
     >
       <h2 className="mb-10 text-2xl font-semibold md:text-3xl">Experience</h2>
-      <div className="w-full max-w-6xl overflow-x-auto">
+      <div ref={scrollRef} className="w-full max-w-6xl overflow-x-auto">
         <svg
           width={width}
           height={height}
